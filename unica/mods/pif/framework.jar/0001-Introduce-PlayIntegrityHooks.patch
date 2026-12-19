@@ -8,8 +8,8 @@ UN1CA: this patch is not complete! Please check unica/mods/pif/customize.sh for 
  .../keystore2/AndroidKeyStoreSpi.smali        |    2 +
  ...grityHooks$$ExternalSyntheticLambda0.smali |   30 +
  .../mesalabs/unica/PlayIntegrityHooks$1.smali |   79 ++
- .../mesalabs/unica/PlayIntegrityHooks.smali   | 1032 +++++++++++++++++
- 4 files changed, 1143 insertions(+)
+ .../mesalabs/unica/PlayIntegrityHooks.smali   | 1100 +++++++++++++++++
+ 4 files changed, 1211 insertions(+)
  create mode 100644 smali_classes6/io/mesalabs/unica/PlayIntegrityHooks$$ExternalSyntheticLambda0.smali
  create mode 100644 smali_classes6/io/mesalabs/unica/PlayIntegrityHooks$1.smali
  create mode 100644 smali_classes6/io/mesalabs/unica/PlayIntegrityHooks.smali
@@ -153,7 +153,7 @@ new file mode 100644
 index 00000000..52e34332
 --- /dev/null
 +++ b/smali_classes6/io/mesalabs/unica/PlayIntegrityHooks.smali
-@@ -0,0 +1,1032 @@
+@@ -0,0 +1,1100 @@
 +.class public final Lio/mesalabs/unica/PlayIntegrityHooks;
 +.super Ljava/lang/Object;
 +.source "PlayIntegrityHooks.java"
@@ -369,7 +369,7 @@ index 00000000..52e34332
 +
 +    move-result v0
 +
-+    if-eqz v0, :cond_1
++    if-nez v0, :cond_1
 +
 +    const-string v0, "Key attestation blocking is disabled because a keybox is defined to spoof"
 +
@@ -546,6 +546,16 @@ index 00000000..52e34332
 +
 +    if-eqz p0, :cond_3
 +
++    const-string v0, "persist.sys.pif.spoof_vending"
++
++    const/4 v1, 0x1
++
++    invoke-static {v0, v1}, Landroid/os/SemSystemProperties;->getBoolean(Ljava/lang/String;Z)Z
++
++    move-result v0
++
++    if-eqz v0, :cond_3
++
 +    invoke-static {}, Lio/mesalabs/unica/PlayIntegrityHooks;->spoofBuildGms()V
 +
 +    :cond_3
@@ -665,6 +675,8 @@ index 00000000..52e34332
 +    invoke-static {}, Lio/mesalabs/unica/KeyProviderManager;->isKeyboxAvailable()Z
 +
 +    move-result v0
++
++    xor-int/lit8 v0, v0, 0x1
 +
 +    return v0
 +.end method
@@ -1110,6 +1122,25 @@ index 00000000..52e34332
 +    invoke-static {v2, v0}, Lio/mesalabs/unica/PlayIntegrityHooks;->setPropValue(Ljava/lang/String;Ljava/lang/Object;)V
 +
 +    :cond_8
++    invoke-static {}, Lio/mesalabs/unica/PlayIntegrityHooks;->shouldBlockKeyAttestation()Z
++
++    move-result v0
++
++    if-nez v0, :cond_b
++
++    const-string v0, "persist.sys.pif.spoof_version_with_keybox"
++
++    const/4 v2, 0x1
++
++    invoke-static {v0, v2}, Landroid/os/SemSystemProperties;->getBoolean(Ljava/lang/String;Z)Z
++
++    move-result v0
++
++    if-nez v0, :cond_b
++
++    return-void
++
++    :cond_b
 +    const-string v0, "persist.sys.pif.security_patch"
 +
 +    const-string v2, "2026-10-05"
@@ -1118,7 +1149,17 @@ index 00000000..52e34332
 +
 +    move-result-object v0
 +
-+    invoke-virtual {v0, v1}, Ljava/lang/String;->equals(Ljava/lang/Object;)Z
++    invoke-virtual {v0}, Ljava/lang/String;->trim()Ljava/lang/String;
++
++    move-result-object v0
++
++    invoke-virtual {v0}, Ljava/lang/String;->isEmpty()Z
++
++    move-result v2
++
++    if-nez v2, :cond_9
++
++    invoke-virtual {v0, v1}, Ljava/lang/String;->equalsIgnoreCase(Ljava/lang/String;)Z
 +
 +    move-result v2
 +
@@ -1153,37 +1194,64 @@ index 00000000..52e34332
 +
 +    move-result-object v0
 +
-+    invoke-virtual {v0, v1}, Ljava/lang/String;->equals(Ljava/lang/Object;)Z
++    invoke-virtual {v0}, Ljava/lang/String;->trim()Ljava/lang/String;
++
++    move-result-object v0
++
++    invoke-virtual {v0}, Ljava/lang/String;->isEmpty()Z
++
++    move-result v2
++
++    if-nez v2, :cond_a
++
++    invoke-virtual {v0, v1}, Ljava/lang/String;->equalsIgnoreCase(Ljava/lang/String;)Z
 +
 +    move-result v1
 +
 +    if-nez v1, :cond_a
 +
-+    new-instance v1, Ljava/lang/StringBuilder;
-+
-+    const-string v2, "DEVICE_INITIAL_SDK_INT: "
-+
-+    invoke-direct {v1, v2}, Ljava/lang/StringBuilder;-><init>(Ljava/lang/String;)V
-+
-+    invoke-virtual {v1, v0}, Ljava/lang/StringBuilder;->append(Ljava/lang/String;)Ljava/lang/StringBuilder;
-+
-+    move-result-object v1
-+
-+    invoke-virtual {v1}, Ljava/lang/StringBuilder;->toString()Ljava/lang/String;
-+
-+    move-result-object v1
-+
-+    invoke-static {v1}, Lio/mesalabs/unica/PlayIntegrityHooks;->dlog(Ljava/lang/String;)V
-+
-+    const-string v1, "DEVICE_INITIAL_SDK_INT"
-+
++    :try_start_0
 +    invoke-static {v0}, Ljava/lang/Integer;->parseInt(Ljava/lang/String;)I
 +
-+    move-result v0
++    move-result v1
++    :try_end_0
++    .catch Ljava/lang/NumberFormatException; {:try_start_0 .. :try_end_0} :catch_0
 +
-+    invoke-static {v1, v0}, Lio/mesalabs/unica/PlayIntegrityHooks;->setVersionFieldInt(Ljava/lang/String;I)V
++    if-lez v1, :cond_a
++
++    new-instance v2, Ljava/lang/StringBuilder;
++
++    const-string v3, "DEVICE_INITIAL_SDK_INT: "
++
++    invoke-direct {v2, v3}, Ljava/lang/StringBuilder;-><init>(Ljava/lang/String;)V
++
++    invoke-virtual {v2, v0}, Ljava/lang/StringBuilder;->append(Ljava/lang/String;)Ljava/lang/StringBuilder;
++
++    move-result-object v0
++
++    invoke-virtual {v0}, Ljava/lang/StringBuilder;->toString()Ljava/lang/String;
++
++    move-result-object v0
++
++    invoke-static {v0}, Lio/mesalabs/unica/PlayIntegrityHooks;->dlog(Ljava/lang/String;)V
++
++    const-string v0, "DEVICE_INITIAL_SDK_INT"
++
++    invoke-static {v0, v1}, Lio/mesalabs/unica/PlayIntegrityHooks;->setVersionFieldInt(Ljava/lang/String;I)V
++
++    goto :goto_0
++
++    :catch_0
++    move-exception v0
++
++    const-string v1, "PlayIntegrityHooks"
++
++    const-string v2, "Invalid persist.sys.pif.first_api_level value"
++
++    invoke-static {v1, v2, v0}, Landroid/util/Log;->w(Ljava/lang/String;Ljava/lang/String;Ljava/lang/Throwable;)I
 +
 +    :cond_a
++    :goto_0
 +    return-void
 +.end method
 -- 
